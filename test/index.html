@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>  نمبر وان😎 </title>
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background-color: #1a1a1a;
+            font-family: Arial, sans-serif; touch-action: none; /* يمنع تحرك الصفحة عند اللمس */
+        }
+        canvas { display: block; background: #000; }
+        
+        #scoreBoard {
+            position: absolute; top: 10px; left: 10px;
+            color: white; font-size: 20px; z-index: 10;
+        }
+
+        /* تصميم أزرار التحكم للموبايل */
+        .controls {
+            position: absolute; bottom: 30px; left: 50%;
+            transform: translateX(-50%);
+            display: grid;
+            grid-template-columns: repeat(3, 70px);
+            grid-template-rows: repeat(2, 70px);
+            gap: 10px;
+            z-index: 10;
+        }
+        .btn {
+            width: 70px; height: 70px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid white; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            color: white; font-size: 24px; font-weight: bold;
+            user-select: none; -webkit-tap-highlight-color: transparent;
+        }
+        .btn:active { background: rgba(255, 255, 255, 0.5); }
+        .up { grid-column: 2; }
+        .left { grid-column: 1; grid-row: 2; }
+        .down { grid-column: 2; grid-row: 2; }
+        .right { grid-column: 3; grid-row: 2; }
+    </style>
+</head>
+<body>
+
+    <div id="scoreBoard">العب وورينا عظمتك يفنان: 0</div>
+
+    <div class="controls">
+        <div class="btn up" onclick="setDirection('UP')">▲</div>
+        <div class="btn left" onclick="setDirection('LEFT')">◀</div>
+        <div class="btn down" onclick="setDirection('DOWN')">▼</div>
+        <div class="btn right" onclick="setDirection('RIGHT')">▶</div>
+    </div>
+
+    <canvas id="snakeGame"></canvas>
+
+    <script>
+        const canvas = document.getElementById("snakeGame");
+        const ctx = canvas.getContext("2d");
+        const scoreElement = document.getElementById("scoreBoard");
+
+        // ضبط حجم الكانفاس
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const box = 20; 
+        let score = 0;
+        let snake = [{ x: box * 5, y: box * 5 }];
+        let food = getRandomFoodPos();
+        let d, nextD;
+
+        function getRandomFoodPos() {
+            let cols = Math.floor(canvas.width / box);
+            let rows = Math.floor(canvas.height / box);
+            return {
+                x: Math.floor(Math.random() * (cols - 2) + 1) * box,
+                y: Math.floor(Math.random() * (rows - 5) + 1) * box // ترك مساحة للأزرار بالأسفل
+            };
+        }
+
+        // التحكم بالكيبورد
+        document.addEventListener("keydown", (e) => {
+            if(e.keyCode == 37) setDirection('LEFT');
+            if(e.keyCode == 38) setDirection('UP');
+            if(e.keyCode == 39) setDirection('RIGHT');
+            if(e.keyCode == 40) setDirection('DOWN');
+        });
+
+        // دالة تغيير الاتجاه (تستخدم للكيبورد والأزرار)
+        function setDirection(dir) {
+            if(dir == "LEFT" && d != "RIGHT") nextD = "LEFT";
+            if(dir == "UP" && d != "DOWN") nextD = "UP";
+            if(dir == "RIGHT" && d != "LEFT") nextD = "RIGHT";
+            if(dir == "DOWN" && d != "UP") nextD = "DOWN";
+        }
+
+        function draw() {
+            ctx.fillStyle = "black";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for(let i = 0; i < snake.length; i++) {
+                ctx.fillStyle = (i == 0) ? "#2ecc71" : "#27ae60";
+                ctx.fillRect(snake[i].x, snake[i].y, box, box);
+            }
+
+            ctx.fillStyle = "#e74c3c";
+            ctx.fillRect(food.x, food.y, box, box);
+
+            let snakeX = snake[0].x;
+            let snakeY = snake[0].y;
+
+            d = nextD;
+            if( d == "LEFT") snakeX -= box;
+            if( d == "UP") snakeY -= box;
+            if( d == "RIGHT") snakeX += box;
+            if( d == "DOWN") snakeY += box;
+
+            if(snakeX == food.x && snakeY == food.y) {
+                score++;
+                scoreElement.innerHTML = "كمل كدا كدا هتخسر: " + score;
+                food = getRandomFoodPos();
+            } else {
+                snake.pop();
+            }
+
+            let newHead = { x: snakeX, y: snakeY };
+
+            if(snakeX < 0 || snakeX >= canvas.width || snakeY < 0 || snakeY >= canvas.height || collision(newHead, snake)) {
+                clearInterval(game);
+                alert("دا اللي ربنا قدرك عليه:" + score);
+                location.reload();
+            }
+
+            snake.unshift(newHead);
+        }
+
+        function collision(head, array) {
+            for(let i = 0; i < array.length; i++) {
+                if(head.x == array[i].x && head.y == array[i].y) return true;
+            }
+            return false;
+        }
+
+        let game = setInterval(draw, 100);
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            food = getRandomFoodPos();
+        });
+    </script>
+</body>
+</html>
